@@ -43,7 +43,8 @@
           "bluetoothAlwaysPermission": "Izinkan Inventory Replenishment terhubung ke printer struk Bluetooth."
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-splash-screen"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -82,6 +83,12 @@
       "eas": {
         "projectId": "5dfe7a72-54b4-4766-81d3-4823996773ab"
       }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/5dfe7a72-54b4-4766-81d3-4823996773ab"
     },
     "owner": "dagoraapp-team"
   }

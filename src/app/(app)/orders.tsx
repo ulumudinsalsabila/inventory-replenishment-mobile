@@ -454,7 +454,7 @@ export default function OrdersScreen() {
     {voidError ? <Text style={[styles.errorText, styles.refundSheetError]}>{voidError}</Text> : null}
     <Pressable accessibilityRole="button" disabled={voiding || !voidReason.trim()} onPress={() => void submitVoidExchange()} style={[styles.refundButton, styles.refundSheetButton, styles.dangerButton, (voiding || !voidReason.trim()) && styles.disabled]}>{voiding ? <ActivityIndicator color="#fff" /> : <Text style={styles.refundButtonText}>Batalkan tukar barang</Text>}</Pressable>
   </View></View></Modal>
-  {printerPickerVisible ? <PrinterPickerSheet devices={printerDevices} loading={printerLoading} error={printError} bottomInset={insets.bottom} onChoose={(target) => void choosePrinter(target)} onClose={() => setPrinterPickerVisible(false)} onOpenBluetoothSettings={() => { openAndroidBluetoothSettings(); setPrinterPickerVisible(false); }} /> : null}</View>;
+  {printerPickerVisible ? <PrinterPickerSheet devices={printerDevices} loading={printerLoading} error={printError} selectedPrinter={printer} bottomInset={insets.bottom} onChoose={(target) => void choosePrinter(target)} onClose={() => setPrinterPickerVisible(false)} onOpenBluetoothSettings={() => { openAndroidBluetoothSettings(); setPrinterPickerVisible(false); }} /> : null}</View>;
 
   return <View style={styles.screen}><KeyboardAwareScrollView {...scrollProps} bottomOffset={24} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.refresh()} tintColor="#087f5b" />}>
     <Text style={styles.subtitle}>Riwayat transaksi dan rincian pembayaran.</Text>

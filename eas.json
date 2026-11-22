@@ -7,7 +7,8 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "node": "22.13.0"
+      "node": "22.13.0",
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
@@ -15,15 +16,19 @@
         "buildType": "apk"
       },
       "node": "22.13.0",
+      "channel": "preview",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://tkchandradimuka-be.vercel.app/api"
+        "EXPO_PUBLIC_API_URL": "https://GANTI-DENGAN-DOMAIN-BE-DEV/api",
+        "EXPO_PUBLIC_APP_ENV": "development"
       }
     },
     "production": {
       "autoIncrement": true,
       "node": "22.13.0",
+      "channel": "production",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://tkchandradimuka-be.vercel.app/api"
+        "EXPO_PUBLIC_API_URL": "https://tkchandradimuka-be.vercel.app/api",
+        "EXPO_PUBLIC_APP_ENV": "production"
       }
     }
   }

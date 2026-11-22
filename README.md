@@ -24,13 +24,57 @@ Run `npx eas-cli@latest login`, then `npx eas-cli@latest build:configure` to lin
 - `pnpm build:preview` creates an installable Android APK for team review.
 - `pnpm build:production` creates store-ready builds.
 
+## Environments and releases
+
+The backend URL is set per build profile in `eas.json`, so a build always talks to the backend of its environment.
+
+| Profile | Channel | Backend (`EXPO_PUBLIC_API_URL`) | For |
+|---|---|---|---|
+| `development` | `development` | local `.env` (Metro) | dev client while coding |
+| `preview` | `preview` | `https://GANTI-DENGAN-DOMAIN-BE-DEV/api` | test APK, backend branch `development` |
+| `production` | `production` | `https://tkchandradimuka-be.vercel.app/api` | users, backend branch `main` |
+
+Replace `GANTI-DENGAN-DOMAIN-BE-DEV` in `eas.json` with the dev backend domain once it exists (see the backend README).
+
+**JS-only changes (OTA, no new APK):** `expo-updates` is installed and each build listens to its profile's channel.
+
+```bash
+pnpm update:preview      # from branch development → testers' preview APKs
+pnpm update:production   # from branch master → users' production builds
+```
+
+Builds read `EXPO_PUBLIC_API_URL` from `eas.json`, but `eas update` does not: since SDK 55 it requires
+`--environment` and takes `EXPO_PUBLIC_*` from the **EAS environment variables** on expo.dev (local `.env` files are
+ignored). Set the same URLs there once, and again whenever you change them in `eas.json`:
+
+```bash
+npx eas-cli@latest env:create --environment preview --name EXPO_PUBLIC_API_URL --value https://GANTI-DENGAN-DOMAIN-BE-DEV/api --visibility plaintext
+npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_API_URL --value https://tkchandradimuka-be.vercel.app/api --visibility plaintext
+```
+
+(or expo.dev → project → Environment variables). Use the scripts above instead of a bare `eas update`: they publish
+to the right channel with the matching `--environment`, and refuse to run while the `eas.json` URL is still a
+placeholder.
+
+**Native changes (new native package, permissions, app.json plugins, version bump):** an OTA update cannot deliver
+these. Build again with `pnpm build:preview` / `pnpm build:production`. Updates only reach builds with the same
+`runtimeVersion` (policy `appVersion`, i.e. `expo.version` in `app.json`), so bump the version whenever native code
+changes.
+
+Builds made before `expo-updates` was added cannot receive OTA updates; install a new preview/production build once.
+For `pnpm apk:local`, run `npx expo prebuild --platform android` first so the existing `android/` folder picks up
+the updates configuration.
+
+Release flow: work on `development` → `pnpm build:preview` or `pnpm update:preview` and test against the dev backend →
+merge into `master` → `pnpm update:production` (or `pnpm build:production` for native changes).
+
 ## Current scope
 
 Implemented mobile workflows include secure login, session restoration, permission-aware dashboard metrics, inventory lookup with barcode scanning, stock requests, transfer tracking and receiving with quantity discrepancy notes and photo evidence, stock opname, permission-gated inventory adjustments, cash transactions and closing, and a POS flow for product selection, variant/add-on configuration, cart, cash/QRIS/transfer payment, order completion, receipt preview, and direct ESC/POS receipt printing over Android Bluetooth Classic. Searchable order history, order details, and permission-gated refunds are also available.
 
 For Bluetooth receipt printing, install an Android development/preview APK, pair the thermal printer in Android Bluetooth settings, then select it once from the receipt screen. The app remembers that printer and reconnects to its saved address for later print jobs. The current print layout targets the common 58 mm paper width; check the physical output with the intended printer before relying on it in production. Expo Go and iOS do not use the direct Android Bluetooth print path.
 
-The EAS `preview` profile produces an installable Android APK. Before building, set `EXPO_PUBLIC_API_URL` in the EAS environment to a backend URL reachable from the device. Offline mutation sync is not implemented; mobile operations currently require a live API connection.
+The EAS `preview` profile produces an installable Android APK that talks to the development backend (see [Environments and releases](#environments-and-releases)). Offline mutation sync is not implemented; mobile operations currently require a live API connection.
 
 ## Push notifications
 

@@ -1184,6 +1184,7 @@ Barang di bill ini dikembalikan ke stok atau dicatat terbuang?`, [
       devices={printerDevices}
       loading={printerLoading}
       error={printError}
+      selectedPrinter={printerTarget === 'receipt' ? printer : stationPrinters[printerTarget]}
       bottomInset={insets.bottom}
       title={printerPickerTitle}
       onChoose={(target) => void choosePrinter(target)}

@@ -391,7 +391,7 @@ export default function CashClosingScreen() {
     onChangePrinter={() => { setPreviewVisible(false); void showPrinterPicker(); }}
     onClose={() => { setPreviewVisible(false); setPrintError(''); }}
   /> : null}
-  {printerPickerVisible ? <PrinterPickerSheet devices={printerDevices} loading={printerLoading} error={printError} bottomInset={insets.bottom} onChoose={(target) => void choosePrinter(target)} onClose={() => setPrinterPickerVisible(false)} onOpenBluetoothSettings={openAndroidBluetoothSettings} /> : null}
+  {printerPickerVisible ? <PrinterPickerSheet devices={printerDevices} loading={printerLoading} error={printError} selectedPrinter={printer} bottomInset={insets.bottom} onChoose={(target) => void choosePrinter(target)} onClose={() => setPrinterPickerVisible(false)} onOpenBluetoothSettings={openAndroidBluetoothSettings} /> : null}
   </View>;
 }
 

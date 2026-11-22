@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MoneyInput } from './money-input';
 import { Banknote, Barcode, Camera, Gift, Check, ChefHat, ChevronLeft, ChevronRight, CircleCheck, ClipboardList, CreditCard, Landmark, Merge, Minus, Plus, Printer, QrCode, ReceiptText, Save, Search, Share2, ShoppingCart, Split, Store, Trash2, UserRound, Users, Wallet, X } from 'lucide-react-native';
@@ -758,6 +758,8 @@ export function OpenBillVoidSheet(props: OpenBillVoidSheetProps) {
 type PrinterPickerSheetProps = {
   devices: PairedPrinter[];
   loading: boolean;
+  /** Currently saved printer, used to open the matching transport and mark the active device. */
+  selectedPrinter?: PairedPrinter | null;
   /** Shown when the paired devices could not be read (e.g. Bluetooth permission denied). */
   error?: string;
   bottomInset: number;
@@ -773,12 +775,11 @@ type PrinterPickerSheetProps = {
  * found by scanning, which need no pairing. Mount it only while it is shown.
  */
 export function PrinterPickerSheet(props: PrinterPickerSheetProps) {
-  const [mode, setMode] = useState<'classic' | 'ble'>('classic');
+  const [mode, setMode] = useState<'classic' | 'ble'>(props.selectedPrinter?.transport === 'ble' ? 'ble' : 'classic');
   const [bleDevices, setBleDevices] = useState<BlePrinter[]>([]);
   const [scanning, setScanning] = useState(false);
   const [bleError, setBleError] = useState('');
-  useEffect(() => stopBleScan, []);
-  const scan = async () => {
+  const scan = useCallback(async () => {
     setScanning(true); setBleError(''); setBleDevices([]);
     try {
       const found = await scanBlePrinters(setBleDevices);
@@ -787,20 +788,27 @@ export function PrinterPickerSheet(props: PrinterPickerSheetProps) {
     } catch (error) {
       setBleError(error instanceof Error ? error.message : 'Gagal mencari printer BLE.');
     } finally { setScanning(false); }
-  };
-  const showBle = () => { setMode('ble'); if (!bleDevices.length && !scanning) void scan(); };
+  }, []);
+  useEffect(() => {
+    if (mode === 'ble') void scan();
+    return stopBleScan;
+  }, [mode, scan]);
+  const showBle = () => setMode('ble');
   return <Modal transparent animationType="slide" visible onRequestClose={props.onClose}>
     <View style={styles.modalBackdrop}><View style={[styles.printerModal, { paddingBottom: Math.max(props.bottomInset + 8, 28) }]}>
-      <View style={styles.printerModalHeader}><Text style={styles.printerModalTitle}>{props.title ?? 'Pilih printer Bluetooth'}</Text><Pressable accessibilityRole="button" accessibilityLabel="Tutup" onPress={props.onClose}><X size={20} color="#526276" /></Pressable></View>
-      <View style={styles.serviceModes}>{([['classic', 'Bluetooth Classic'], ['ble', 'BLE']] as const).map(([value, label]) => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: mode === value }} onPress={value === 'ble' ? showBle : () => setMode('classic')} style={[styles.modeButton, mode === value && styles.modeButtonActive]}><Text style={[styles.modeText, mode === value && styles.modeTextActive]}>{label}</Text></Pressable>)}</View>
+      <View style={styles.printerModalHeader}><View style={styles.printerTitleWrap}><Text style={styles.printerModalTitle}>{props.title ?? 'Pilih printer nota'}</Text><Text style={styles.printerModalSubtitle}>Pilih jenis koneksi printer.</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Tutup" onPress={props.onClose}><X size={20} color="#526276" /></Pressable></View>
+      <View accessibilityRole="tablist" style={styles.printerModes}>
+        <Pressable accessibilityRole="tab" accessibilityState={{ selected: mode === 'classic' }} onPress={() => setMode('classic')} style={[styles.printerModeButton, mode === 'classic' && styles.printerModeButtonActive]}><Text style={[styles.printerModeTitle, mode === 'classic' && styles.printerModeTextActive]}>Bluetooth Classic</Text><Text style={[styles.printerModeHint, mode === 'classic' && styles.printerModeHintActive]}>Sudah dipasangkan</Text></Pressable>
+        <Pressable accessibilityRole="tab" accessibilityState={{ selected: mode === 'ble' }} onPress={showBle} style={[styles.printerModeButton, mode === 'ble' && styles.printerModeButtonActive]}><Text style={[styles.printerModeTitle, mode === 'ble' && styles.printerModeTextActive]}>Printer BLE</Text><Text style={[styles.printerModeHint, mode === 'ble' && styles.printerModeHintActive]}>Tanpa pairing</Text></Pressable>
+      </View>
       {mode === 'classic' ? <>
         {props.loading ? <ActivityIndicator style={styles.printerLoading} color="#07885b" /> : null}
         {!props.loading && !props.devices.length ? <Text style={styles.printerEmpty}>Tidak ada printer yang dipasangkan. Printer BLE seperti PRJ-58D bisa dicari di tab BLE.</Text> : null}
         {props.error ? <Text style={styles.errorText}>{props.error}</Text> : null}
-        {props.devices.map((device) => <Pressable key={device.address} accessibilityRole="button" onPress={() => props.onChoose({ ...device, transport: 'classic' })} style={styles.printerRow}><Printer size={18} color="#087f5b" /><View style={styles.printerDetails}><Text style={styles.printerName}>{device.name}</Text><Text style={styles.receiptMeta}>{device.address}</Text></View><ChevronRight size={17} color="#7b8ba0" /></Pressable>)}
+        {props.devices.map((device) => { const selected = props.selectedPrinter?.transport !== 'ble' && props.selectedPrinter?.address === device.address; return <Pressable key={device.address} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => props.onChoose({ ...device, transport: 'classic' })} style={styles.printerRow}><Printer size={18} color="#087f5b" /><View style={styles.printerDetails}><Text style={styles.printerName}>{device.name}{selected ? ' · Dipilih' : ''}</Text><Text style={styles.receiptMeta}>{device.address}</Text></View><ChevronRight size={17} color="#7b8ba0" /></Pressable>; })}
         <Pressable accessibilityRole="button" onPress={props.onOpenBluetoothSettings} style={styles.settingsButton}><Text style={styles.settingsText}>Pengaturan Bluetooth</Text></Pressable>
       </> : <>
-        {bleDevices.map((device) => <Pressable key={device.id} accessibilityRole="button" onPress={() => { stopBleScan(); props.onChoose({ name: device.name, address: device.id, transport: 'ble' }); }} style={styles.printerRow}><Printer size={18} color="#087f5b" /><View style={styles.printerDetails}><Text style={styles.printerName}>{device.name}</Text><Text style={styles.receiptMeta}>BLE · {device.id} · sinyal {device.rssi} dBm</Text></View><ChevronRight size={17} color="#7b8ba0" /></Pressable>)}
+        {bleDevices.map((device) => { const selected = props.selectedPrinter?.transport === 'ble' && props.selectedPrinter.address === device.id; return <Pressable key={device.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => { stopBleScan(); props.onChoose({ name: device.name, address: device.id, transport: 'ble' }); }} style={styles.printerRow}><Printer size={18} color="#087f5b" /><View style={styles.printerDetails}><Text style={styles.printerName}>{device.name}{selected ? ' · Dipilih' : ''}</Text><Text style={styles.receiptMeta}>BLE · {device.id} · sinyal {device.rssi} dBm</Text></View><ChevronRight size={17} color="#7b8ba0" /></Pressable>; })}
         {scanning ? <ActivityIndicator style={styles.printerLoading} color="#07885b" /> : null}
         {bleError ? <Text style={styles.errorText}>{bleError}</Text> : null}
         <Pressable accessibilityRole="button" disabled={scanning} onPress={() => void scan()} style={[styles.settingsButton, scanning && styles.disabled]}><Text style={styles.settingsText}>{scanning ? 'Mencari printer…' : 'Pindai ulang'}</Text></Pressable>
@@ -985,7 +993,7 @@ export function PosReceiptScreen(props: ReceiptScreenProps) {
         <Pressable accessibilityRole="button" onPress={props.onPrint} disabled={props.printing} style={styles.secondaryButton}>{props.printing ? <ActivityIndicator color="#087f5b" /> : <><Printer size={17} color="#087f5b" /><Text style={styles.secondaryText}>Cetak ulang</Text></>}</Pressable>
         {SHOW_SHARE_RECEIPT ? <Pressable accessibilityRole="button" onPress={() => void share()} disabled={sharing} style={styles.primaryButton}>{sharing ? <ActivityIndicator color="#fff" /> : <><Share2 size={17} color="#fff" /><Text style={styles.primaryText}>Bagikan PDF</Text></>}</Pressable> : null}
       </View> : null}
-      {props.printerPickerVisible ? <PrinterPickerSheet devices={props.printerDevices} loading={props.printerLoading} bottomInset={props.bottomInset} title={props.printerPickerTitle} onChoose={props.onChoosePrinter} onClose={props.onClosePrinterPicker} onOpenBluetoothSettings={props.onOpenBluetoothSettings} /> : null}
+      {props.printerPickerVisible ? <PrinterPickerSheet devices={props.printerDevices} loading={props.printerLoading} error={props.printError} selectedPrinter={props.printer} bottomInset={props.bottomInset} title={props.printerPickerTitle} onChoose={props.onChoosePrinter} onClose={props.onClosePrinterPicker} onOpenBluetoothSettings={props.onOpenBluetoothSettings} /> : null}
     </ScrollView>
     {isTablet ? <View style={styles.receiptSideActions}>
       <Pressable accessibilityRole="button" onPress={props.onPrint} disabled={props.printing} style={[styles.secondaryButton, styles.sideActionButton]}>{props.printing ? <ActivityIndicator color="#087f5b" /> : <><Printer size={18} color="#087f5b" /><Text style={styles.secondaryText}>Cetak ulang</Text></>}</Pressable>
@@ -1054,5 +1062,5 @@ const styles = StyleSheet.create({
   checkbox: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#b8c8bf', borderRadius: 6, backgroundColor: '#fff' }, checkboxChecked: { borderColor: '#07885b', backgroundColor: '#07885b' },
   receiptSplit: { flexDirection: 'row' }, receiptContentTablet: { padding: 18, gap: 12 },
   receiptSideActions: { width: 230, gap: 12, paddingTop: 18, paddingRight: 18 }, sideActionButton: { flex: 0, minHeight: 56, marginHorizontal: 0, marginBottom: 0, justifyContent: 'flex-start', paddingHorizontal: 16 },
-  modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#0a172966' }, printerModal: { paddingHorizontal: 17, paddingTop: 17, paddingBottom: 28, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: '#fff' }, printerModalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }, printerModalTitle: { color: '#172338', fontSize: 15, fontWeight: '900' }, printerLoading: { padding: 18 }, printerEmpty: { paddingVertical: 16, color: '#75869a', fontSize: 11, textAlign: 'center' }, printerRow: { minHeight: 55, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, borderBottomColor: '#edf1f4' }, printerDetails: { flex: 1 }, printerName: { color: '#27374d', fontSize: 11, fontWeight: '800' }, settingsButton: { alignItems: 'center', marginTop: 12, padding: 11, borderRadius: 10, backgroundColor: '#eef7f3' }, settingsText: { color: '#087c53', fontSize: 10, fontWeight: '800' },
+  modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#0a172966' }, printerModal: { paddingHorizontal: 17, paddingTop: 17, paddingBottom: 28, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: '#fff' }, printerModalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }, printerTitleWrap: { flex: 1 }, printerModalTitle: { color: '#172338', fontSize: 15, fontWeight: '900' }, printerModalSubtitle: { marginTop: 2, color: '#75869a', fontSize: 10 }, printerModes: { flexDirection: 'row', gap: 8, marginBottom: 4 }, printerModeButton: { flex: 1, minHeight: 54, justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderColor: '#dfe7ec', borderRadius: 11, backgroundColor: '#f7f9fa' }, printerModeButtonActive: { borderColor: '#07885b', backgroundColor: '#eaf8f2' }, printerModeTitle: { color: '#3e5268', fontSize: 11, fontWeight: '900' }, printerModeTextActive: { color: '#087c53' }, printerModeHint: { marginTop: 2, color: '#8392a3', fontSize: 9 }, printerModeHintActive: { color: '#419177' }, printerLoading: { padding: 18 }, printerEmpty: { paddingVertical: 16, color: '#75869a', fontSize: 11, textAlign: 'center' }, printerRow: { minHeight: 55, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, borderBottomColor: '#edf1f4' }, printerDetails: { flex: 1 }, printerName: { color: '#27374d', fontSize: 11, fontWeight: '800' }, settingsButton: { alignItems: 'center', marginTop: 12, padding: 11, borderRadius: 10, backgroundColor: '#eef7f3' }, settingsText: { color: '#087c53', fontSize: 10, fontWeight: '800' },
 });

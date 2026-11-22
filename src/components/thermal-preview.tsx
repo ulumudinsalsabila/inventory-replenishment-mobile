@@ -36,7 +36,7 @@ export function ThermalPreview({ visible, title, text, boldLines = 0, printer, p
         </ScrollView>
         <View style={styles.printerRow}>
           <Printer size={17} color="#087f5b" />
-          <View style={styles.headerText}><Text style={styles.printerLabel}>Printer</Text><Text numberOfLines={1} style={styles.printerName}>{printer?.name ?? 'Belum dipilih'}</Text></View>
+          <View style={styles.headerText}><Text style={styles.printerLabel}>{printer ? printer.transport === 'ble' ? 'Printer BLE' : 'Printer Bluetooth Classic' : 'Printer'}</Text><Text numberOfLines={1} style={styles.printerName}>{printer?.name ?? 'Belum dipilih'}</Text></View>
           <Pressable accessibilityRole="button" disabled={printing} onPress={onChangePrinter} style={styles.changeButton}><Text style={styles.changeText}>{printer ? 'Ganti' : 'Pilih'}</Text></Pressable>
         </View>
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}

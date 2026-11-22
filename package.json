@@ -18,7 +18,9 @@
     "apk:release": "npx eas-cli@latest build --platform android --profile preview",
     "build:development": "npx eas-cli@latest build --profile development",
     "build:preview": "npx eas-cli@latest build --profile preview",
-    "build:production": "npx eas-cli@latest build --profile production"
+    "build:production": "npx eas-cli@latest build --profile production",
+    "update:preview": "node scripts/eas-update.cjs preview",
+    "update:production": "node scripts/eas-update.cjs production"
   },
   "dependencies": {
     "@expo/metro-runtime": "~57.0.17",
@@ -38,7 +40,9 @@
     "expo-router": "~57.0.29",
     "expo-secure-store": "~57.0.4",
     "expo-sharing": "~57.0.24",
+    "expo-splash-screen": "~57.0.11",
     "expo-status-bar": "~57.0.1",
+    "expo-updates": "~57.0.26",
     "lucide-react-native": "^1.52.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
