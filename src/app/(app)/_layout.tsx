@@ -41,6 +41,16 @@ export default function AppLayout() {
     <Stack.Screen name="customer-detail" options={{ title: 'Detail Customer' }} />
     <Stack.Screen name="stock-detail" options={{ title: 'Detail stok produk' }} />
     <Stack.Screen name="notifications" options={{ title: 'Notifikasi' }} />
+    <Stack.Screen name="attendance-clock" options={{ headerShown: false }} />
+    <Stack.Screen name="my-schedule" options={{ title: 'Jadwal saya' }} />
+    <Stack.Screen name="attendance-history" options={{ title: 'Riwayat absen' }} />
+    <Stack.Screen name="attendance-today" options={{ title: 'Absensi hari ini' }} />
+    <Stack.Screen name="hr-requests" options={{ title: 'Pengajuan saya' }} />
+    <Stack.Screen name="hr-request-form" options={{ title: 'Pengajuan' }} />
+    <Stack.Screen name="hr-approvals" options={{ title: 'Persetujuan' }} />
+    <Stack.Screen name="payslips" options={{ title: 'Slip gaji' }} />
+    <Stack.Screen name="payslip-detail" options={{ title: 'Slip gaji' }} />
+    <Stack.Screen name="my-loans" options={{ title: 'Kasbon saya' }} />
   </Stack></BranchFilterProvider>;
 }
 

@@ -4,11 +4,13 @@ import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, ImagePlus, X } from 'lucide-react-native';
 import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { useAuth } from '../auth/auth-provider';
 import { ApiError } from '../lib/api';
+import { hrActive } from '../lib/hr';
 import { MoneyInput } from './money-input';
 import { shrinkPhotos } from '../lib/photo';
 
-export type ResolutionType = 'CASHIER_REPLACED' | 'COUNT_ERROR' | 'WRITE_OFF';
+export type ResolutionType = 'CASHIER_REPLACED' | 'COUNT_ERROR' | 'WRITE_OFF' | 'PAYROLL_DEDUCTION';
 export type ResolutionDestination = 'DRAWER' | 'HANDED_OVER';
 /** POST /cash-closings/:id/resolutions record, as listed on the closing detail. */
 export type CashClosingResolution = {
@@ -22,7 +24,7 @@ export type CashClosingResolution = {
   attachments?: { id: string; url: string; fileName: string }[];
 };
 
-export const resolutionTypeLabel: Record<ResolutionType, string> = { CASHIER_REPLACED: 'Diganti kasir', COUNT_ERROR: 'Salah hitung', WRITE_OFF: 'Dihapusbukukan' };
+export const resolutionTypeLabel: Record<ResolutionType, string> = { CASHIER_REPLACED: 'Diganti kasir', COUNT_ERROR: 'Salah hitung', WRITE_OFF: 'Dihapusbukukan', PAYROLL_DEDUCTION: 'Potong gaji' };
 export const resolutionDestinationLabel: Record<ResolutionDestination, string> = { DRAWER: 'masuk laci (kas masuk)', HANDED_OVER: 'diserahkan ke admin' };
 
 const money = (value: string | number) => `Rp ${Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 })}`;
@@ -40,8 +42,10 @@ type Props = {
  * (cashier paid back, miscount or write-off). Mount it only while it is shown.
  */
 export function CashResolutionSheet({ closing, bottomInset, request, onResolved, onClose }: Props) {
+  const { user } = useAuth();
   const shortage = closing.status === 'SHORTAGE';
-  const types: ResolutionType[] = shortage ? ['CASHIER_REPLACED', 'COUNT_ERROR', 'WRITE_OFF'] : ['COUNT_ERROR', 'WRITE_OFF'];
+  // Potong gaji needs the HR add-on (payroll collects it); the server also checks the cashier is covered.
+  const types: ResolutionType[] = shortage ? ['CASHIER_REPLACED', ...(hrActive(user) ? ['PAYROLL_DEDUCTION' as const] : []), 'COUNT_ERROR', 'WRITE_OFF'] : ['COUNT_ERROR', 'WRITE_OFF'];
   const [type, setType] = useState<ResolutionType | null>(null);
   const [destination, setDestination] = useState<ResolutionDestination | null>(null);
   const [amount, setAmount] = useState(String(Math.trunc(Number(closing.remainingDifference))));
@@ -105,7 +109,7 @@ export function CashResolutionSheet({ closing, bottomInset, request, onResolved,
           <Text style={styles.label}>Jenis penyelesaian *</Text>
           {types.map((option) => <Pressable key={option} accessibilityRole="radio" accessibilityState={{ selected: type === option }} disabled={saving} onPress={() => { setType(option); setError(''); }} style={[styles.choice, type === option && styles.choiceSelected]}>
             <Text style={[styles.choiceTitle, type === option && styles.choiceTitleSelected]}>{resolutionTypeLabel[option]}</Text>
-            <Text style={styles.choiceHint}>{option === 'CASHIER_REPLACED' ? 'Kasir menyerahkan kekurangan uangnya.' : option === 'COUNT_ERROR' ? 'Uang fisik sebenarnya sesuai, hanya salah input saat closing.' : shortage ? 'Kekurangan diterima sebagai kerugian toko.' : 'Kelebihan diterima sebagai pendapatan toko.'}</Text>
+            <Text style={styles.choiceHint}>{option === 'CASHIER_REPLACED' ? 'Kasir menyerahkan kekurangan uangnya.' : option === 'PAYROLL_DEDUCTION' ? 'Dipotong dari gaji kasir di periode gaji berikutnya.' : option === 'COUNT_ERROR' ? 'Uang fisik sebenarnya sesuai, hanya salah input saat closing.' : shortage ? 'Kekurangan diterima sebagai kerugian toko.' : 'Kelebihan diterima sebagai pendapatan toko.'}</Text>
           </Pressable>)}
           {type === 'CASHIER_REPLACED' ? <>
             <Text style={styles.label}>Uang pengganti *</Text>

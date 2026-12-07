@@ -1,18 +1,24 @@
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
-import { ArrowLeftRight, Banknote, ChevronRight, ClipboardList, FileText, MonitorSmartphone, PackageSearch, ReceiptText, UserRound, Users } from 'lucide-react-native';
+import { ArrowLeftRight, Banknote, CalendarDays, ChevronRight, Clock, ClipboardList, FileText, MonitorSmartphone, PackageSearch, ReceiptText, UserRound, Users } from 'lucide-react-native';
 import { useAuth } from '../../../auth/auth-provider';
 import { useNotifications } from '../../../notifications/notifications-provider';
+import { hrStatus } from '../../../lib/hr';
+import { useOnRefocus } from '../../../lib/use-refocus';
 
-type FeatureIconName = 'ReceiptText' | 'PackageSearch' | 'ClipboardList' | 'Banknote' | 'FileText' | 'UserRound' | 'MonitorSmartphone' | 'ArrowLeftRight' | 'Users';
+type FeatureIconName = 'ReceiptText' | 'PackageSearch' | 'ClipboardList' | 'Banknote' | 'FileText' | 'UserRound' | 'MonitorSmartphone' | 'ArrowLeftRight' | 'Users' | 'CalendarDays' | 'Clock';
 function FeatureIcon({ name }: { name: FeatureIconName }) {
-  const icons = { ReceiptText, PackageSearch, ClipboardList, Banknote, FileText, UserRound, MonitorSmartphone, ArrowLeftRight, Users };
+  const icons = { ReceiptText, PackageSearch, ClipboardList, Banknote, FileText, UserRound, MonitorSmartphone, ArrowLeftRight, Users, CalendarDays, Clock };
   const Icon = icons[name];
   return <Icon size={23} color="#c70d17" />;
 }
 
-type Feature = { section: string; title: string; description: string; destination: Href; permission?: string; icon: FeatureIconName };
+type Feature = { section: string; title: string; description: string; destination: Href; permission?: string; icon: FeatureIconName; /** Paid add-on the entry belongs to; hidden when it does not cover the user. */ feature?: 'HR' };
 const adminFeatures: Feature[] = [
+  { section: 'SDM', title: 'Persetujuan', description: 'Izin, sakit, cuti, koreksi absen, dan lembur', destination: '/(app)/hr-approvals', permission: 'attendance.approve', icon: 'ClipboardList', feature: 'HR' },
+  { section: 'SDM', title: 'Absensi hari ini', description: 'Siapa hadir, telat, belum masuk, atau alpa', destination: '/(app)/attendance-today', permission: 'attendance.manage', icon: 'Clock', feature: 'HR' },
+  { section: 'SDM', title: 'Riwayat absen saya', description: 'Absen Anda 30 hari terakhir', destination: '/(app)/attendance-history', permission: 'attendance.clock', icon: 'CalendarDays', feature: 'HR' },
   { section: 'Stok & Gudang', title: 'Stok', description: 'Ketersediaan produk per gudang', destination: '/(app)/inventory', permission: 'inventory.read', icon: 'PackageSearch' },
   { section: 'Stok & Gudang', title: 'Pergerakan stok', description: 'Riwayat barang masuk dan keluar', destination: '/(app)/movements', permission: 'inventory.read', icon: 'ClipboardList' },
   { section: 'Stok & Gudang', title: 'Stok opname', description: 'Hitung fisik stok lalu sesuaikan selisihnya', destination: '/(app)/opnames', permission: 'inventory.opname', icon: 'ClipboardList' },
@@ -24,6 +30,11 @@ const adminFeatures: Feature[] = [
   { section: 'Akun', title: 'Akun / profil', description: 'Peran, akses, dan pengaturan akun', destination: '/(app)/(tabs)/account', icon: 'UserRound' },
 ];
 const employeeFeatures: Feature[] = [
+  { section: 'SDM', title: 'Jadwal saya', description: 'Shift Anda minggu ini dan berikutnya', destination: '/(app)/my-schedule', permission: 'shift.read', icon: 'CalendarDays', feature: 'HR' },
+  { section: 'SDM', title: 'Riwayat absen', description: 'Jam masuk, pulang, telat, dan lembur', destination: '/(app)/attendance-history', permission: 'attendance.read', icon: 'Clock', feature: 'HR' },
+  { section: 'SDM', title: 'Ajukan izin', description: 'Izin, sakit, cuti, dan status pengajuan', destination: '/(app)/hr-requests', permission: 'attendance.request', icon: 'FileText', feature: 'HR' },
+  { section: 'SDM', title: 'Slip gaji', description: 'Rincian gaji per periode, bisa dibagikan sebagai PDF', destination: '/(app)/payslips', permission: 'payroll.read_own', icon: 'Banknote', feature: 'HR' },
+  { section: 'SDM', title: 'Kasbon saya', description: 'Sisa kasbon dan cicilan dari gaji', destination: '/(app)/my-loans', permission: 'payroll.read_own', icon: 'ArrowLeftRight', feature: 'HR' },
   { section: 'Stok & Gudang', title: 'Stok', description: 'Ketersediaan produk di gudang', destination: '/(app)/inventory', permission: 'inventory.read', icon: 'PackageSearch' },
   { section: 'Stok & Gudang', title: 'Pergerakan stok', description: 'Riwayat barang masuk dan keluar', destination: '/(app)/movements', permission: 'inventory.read', icon: 'ClipboardList' },
   { section: 'Stok & Gudang', title: 'Stok opname', description: 'Hitung fisik stok lalu sesuaikan selisihnya', destination: '/(app)/opnames', permission: 'inventory.opname', icon: 'ClipboardList' },
@@ -35,11 +46,22 @@ const employeeFeatures: Feature[] = [
 ];
 
 export default function OperationsScreen() {
-  const { user } = useAuth();
+  const { user, authorizedRequest } = useAuth();
   const { pendingOrderCount, pendingRequestCount, openBillCount } = useNotifications();
   const isEmployee = user?.roles.some((role) => role.toUpperCase() === 'PEGAWAI') ?? false;
   const features = isEmployee ? employeeFeatures : adminFeatures;
-  const visibleFeatures = features.filter(({ permission, title }) =>
+  const hrCovered = hrStatus(user) !== undefined;
+  const canApproveHr = hrCovered && (user?.permissions.includes('attendance.approve') ?? false);
+  const [hrPendingCount, setHrPendingCount] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
+  useOnRefocus(() => setReloadKey((value) => value + 1));
+  useEffect(() => {
+    if (!canApproveHr) return;
+    let active = true;
+    void authorizedRequest<{ count: number }>('hr/requests/pending-count').then((result) => { if (active) setHrPendingCount(result.count); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [authorizedRequest, canApproveHr, reloadKey]);
+  const visibleFeatures = features.filter(({ feature }) => !feature || hrCovered).filter(({ permission, title }) =>
     !permission || user?.permissions.includes(permission) ||
     (title === 'Pengajuan Stok' && (user?.permissions.includes('stock_request.create') || user?.permissions.includes('stock_request.review'))),
   );
@@ -52,7 +74,7 @@ export default function OperationsScreen() {
         if (!sectionFeatures.length) return null;
         return <View key={section} style={styles.section}>
           <Text style={styles.sectionTitle}>{section}</Text>
-          <View style={styles.list}>{sectionFeatures.map((feature) => { const badge = feature.title === 'Pesanan' ? pendingOrderCount : feature.title === 'Pengajuan Stok' ? pendingRequestCount : feature.title === 'Laporan Open Bill' ? openBillCount : 0; return <Pressable accessibilityRole="button" onPress={() => router.push(feature.destination)} key={feature.title} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
+          <View style={styles.list}>{sectionFeatures.map((feature) => { const badge = feature.title === 'Persetujuan' ? hrPendingCount : feature.title === 'Pesanan' ? pendingOrderCount : feature.title === 'Pengajuan Stok' ? pendingRequestCount : feature.title === 'Laporan Open Bill' ? openBillCount : 0; return <Pressable accessibilityRole="button" onPress={() => router.push(feature.destination)} key={feature.title} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
             <View style={styles.icon}><FeatureIcon name={feature.icon as FeatureIconName} /></View>
             <View style={styles.content}><Text style={styles.cardTitle}>{feature.title}</Text><Text style={styles.cardDescription}>{feature.description}</Text></View>
             {badge ? <View style={styles.countBadge}><Text style={styles.countBadgeText}>{badge > 99 ? '99+' : badge}</Text></View> : null}

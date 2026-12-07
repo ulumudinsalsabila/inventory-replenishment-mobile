@@ -21,7 +21,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Izinkan Inventory Replenishment menggunakan kamera untuk scan barcode.",
+          "cameraPermission": "Izinkan Inventory Replenishment menggunakan kamera untuk scan barcode dan selfie absensi.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
@@ -44,6 +44,14 @@
         }
       ],
       "expo-sharing",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Izinkan Inventory Replenishment memakai lokasi untuk memastikan absensi dilakukan di cabang.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
       "expo-splash-screen"
     ],
     "experiments": {

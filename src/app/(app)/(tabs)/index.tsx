@@ -12,6 +12,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOnRefocus } from '../../../lib/use-refocus';
 import { AdminDashboard } from '../../../components/admin-dashboard';
 import { OpenBillCard, type DashboardOpenBills } from '../../../components/open-bill-card';
+import { AttendanceCard } from '../../../components/attendance-card';
+import { hrActive } from '../../../lib/hr';
 
 type Dashboard = {
   branchName: string | null;
@@ -121,10 +123,15 @@ function EmployeeDashboard() {
     return () => { active = false; };
   }, [accessToken, authorizedRequest, canReadReports, from, reloadKey, selectedBranchId, to, user?.branchId]);
 
-  if (!canReadReports) return <View style={styles.noAccess}><Text style={styles.noAccessTitle}>Dashboard tidak tersedia</Text><Text style={styles.noAccessText}>Akun ini belum memiliki izin untuk membaca laporan.</Text></View>;
+  if (!canReadReports) {
+    const noAccess = <View style={styles.noAccess}><Text style={styles.noAccessTitle}>Dashboard tidak tersedia</Text><Text style={styles.noAccessText}>Akun ini belum memiliki izin untuk membaca laporan.</Text></View>;
+    // Without the HR add-on the screen stays exactly as before.
+    return hrActive(user) ? <ScrollView style={styles.screen} contentContainerStyle={styles.page}><AttendanceCard reloadKey={reloadKey} />{noAccess}</ScrollView> : noAccess;
+  }
 
   return <>
     <ScrollView style={styles.screen} contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); setReloadKey((value) => value + 1); }} tintColor="#07956f" />}>
+      <AttendanceCard reloadKey={reloadKey} />
       <View style={styles.filters}>
         <View style={styles.rangeControl}>{rangeOptions.map((item) => <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: rangePreset === item.id }} onPress={() => { setLoading(true); setRangePreset(item.id); }} style={[styles.rangeButton, rangePreset === item.id && styles.rangeButtonActive]}><Text style={[styles.rangeText, rangePreset === item.id && styles.rangeTextActive]}>{item.label}</Text></Pressable>)}<Pressable accessibilityRole="button" accessibilityLabel={rangePreset === 'custom' ? `Custom, ${rangeLabel}` : 'Pilih rentang tanggal'} accessibilityState={{ selected: rangePreset === 'custom' }} onPress={() => setRangeSheetVisible(true)} style={[styles.rangeButton, rangePreset === 'custom' && styles.rangeButtonActive]}><Text style={[styles.rangeText, rangePreset === 'custom' && styles.rangeTextActive]}>Custom</Text></Pressable></View>
         {!user?.branchId ? <Pressable accessibilityRole="button" onPress={() => setBranchPickerVisible(true)} style={styles.branchFilter}><Text numberOfLines={1} style={styles.branchFilterText}>{selectedBranch?.name ?? 'Semua cabang'}</Text><ChevronDown size={15} color="#5f7188" /></Pressable> : null}

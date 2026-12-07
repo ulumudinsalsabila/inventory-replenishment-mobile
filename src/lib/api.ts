@@ -8,6 +8,8 @@ export type ApiUser = {
   name: string;
   roles: string[];
   permissions: string[];
+  /** Paid add-ons covering this user (e.g. HR = shift + attendance); absent on servers without add-ons. */
+  features?: { key: string; status: 'ACTIVE' | 'READ_ONLY' }[];
 };
 
 type LoginResponse = {

@@ -10,6 +10,7 @@ import { useBranchFilter } from '../auth/branch-filter';
 import { ApiError } from '../lib/api';
 import { useOnRefocus } from '../lib/use-refocus';
 import { formatServiceType, type ServiceType } from '../lib/display';
+import { AttendanceCard } from './attendance-card';
 import { OpenBillCard, type DashboardOpenBills } from './open-bill-card';
 import { OptionSheet } from './option-sheet';
 import { dateLabel, daysBetween, jakartaToday, money, percent, percentChange, quantity, shiftDate } from '../lib/report';
@@ -150,6 +151,7 @@ export function AdminDashboard() {
 
   return <>
     <ScrollView style={styles.screen} contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); setReloadKey((value) => value + 1); }} tintColor="#07956f" />}>
+      <AttendanceCard reloadKey={reloadKey} />
       <View style={styles.titleRow}>
         <Text style={styles.title}>Dashboard</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Pilih tanggal" onPress={preset === 'custom' ? () => setRangeSheetVisible(true) : openDatePicker} style={styles.dateButton}>
