@@ -53,6 +53,8 @@ export type ReceiptOrder = {
 };
 export type CashClosingReceipt = {
   closingNumber: string;
+  /** The cashier whose sales the closing covers (GET /cash-closings/:id). */
+  cashier?: { name: string } | null;
   status: string;
   transactionCount: number;
   periodStart?: string | null;
@@ -336,6 +338,7 @@ function closingHeaderLines(closing: CashClosingReceipt, width: number) {
     center('CASH CLOSING REPORT', width),
     center(closing.closingNumber, width),
     '',
+    ...(closing.cashier?.name ? wrap(`Cashier      : ${closing.cashier.name}`, width) : []),
     ...wrap(`Period Start : ${dashed(receiptDate(closing.periodStart))}`, width),
     ...wrap(`Period End   : ${dashed(receiptDate(closing.periodEnd))}`, width),
     ...wrap(`Transaction  : ${closing.transactionCount}`, width),
