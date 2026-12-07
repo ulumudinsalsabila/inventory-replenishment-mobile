@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MoneyInput } from './money-input';
-import { Banknote, Barcode, Camera, Gift, Check, ChefHat, ChevronLeft, ChevronRight, CircleCheck, ClipboardList, CreditCard, Landmark, Merge, Minus, Plus, Printer, QrCode, ReceiptText, Save, Search, Share2, ShoppingCart, Split, Store, Trash2, UserRound, Users, Wallet, X } from 'lucide-react-native';
+import { Banknote, Barcode, Camera, Gift, Check, ChefHat, ChevronLeft, ChevronRight, CircleCheck, ClipboardList, CreditCard, Landmark, Merge, Minus, Plus, Printer, QrCode, ReceiptText, Save, Search, Share2, ShoppingCart, Split, Trash2, UserRound, Users, Wallet, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useResponsive } from '../lib/responsive';
 import { AppShellHeader } from './app-shell-header';
@@ -231,7 +231,6 @@ type CatalogProps = {
   onBranchChange: (id: string) => void;
   onWarehouseChange: (id: string) => void;
   onDistributorChange: (name: string) => void;
-  onStockSourceChange: (value: PosStockSource) => void;
   onSearchChange: (value: string) => void;
   onAdd: (product: PosProduct) => void;
   onQuantity: (key: string, delta: number) => void;
@@ -306,7 +305,6 @@ export function PosCatalogScreen(props: CatalogProps) {
     {props.warehouses.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.branchChoices}>{props.warehouses.filter((warehouse) => warehouse.branchId === props.branchId).map((warehouse) => <Pressable key={warehouse.id} onPress={() => props.onWarehouseChange(warehouse.id)} style={[styles.warehouseChip, props.warehouseId === warehouse.id && styles.warehouseChipActive]}><Text style={[styles.branchChipText, props.warehouseId === warehouse.id && styles.warehouseChipTextActive]}>{warehouse.name}</Text></Pressable>)}</ScrollView> : null}
     {!isTablet ? <View style={styles.catalogSearchRow}>{searchBox}{scanButton}</View> : null}
     {/* The source decides where added items are taken from: the shelf or the back room. */}
-    <View style={styles.catalogFilterRow}><Pressable accessibilityRole="button" accessibilityState={{ selected: props.stockSource === 'DISPLAY' }} onPress={() => props.onStockSourceChange('DISPLAY')} style={[styles.catalogFilter, props.stockSource === 'DISPLAY' && styles.catalogFilterActive]}><Store size={14} color={props.stockSource === 'DISPLAY' ? '#fff' : '#60758a'} /><Text style={[styles.catalogFilterText, props.stockSource === 'DISPLAY' && styles.catalogFilterTextActive]}>Display</Text></Pressable><Pressable accessibilityRole="button" accessibilityState={{ selected: props.stockSource === 'WAREHOUSE' }} onPress={() => props.onStockSourceChange('WAREHOUSE')} style={[styles.catalogFilter, props.stockSource === 'WAREHOUSE' && styles.catalogFilterActive]}><Text style={[styles.catalogFilterText, props.stockSource === 'WAREHOUSE' && styles.catalogFilterTextActive]}>Gudang</Text></Pressable></View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryChoices}>{props.distributors.map((distributor) => <Pressable key={distributor} onPress={() => props.onDistributorChange(distributor)} style={[styles.catalogCategory, props.selectedDistributor === distributor && styles.catalogCategoryActive]}><Text style={[styles.catalogCategoryText, props.selectedDistributor === distributor && styles.catalogCategoryTextActive]}>{distributor}</Text></Pressable>)}</ScrollView>
     {props.loading ? <View style={styles.loadingRow}><ActivityIndicator color="#07885b" /><Text style={styles.loadingText}>Memuat produk...</Text></View> : null}
     {props.error ? <Text style={[styles.errorText, styles.catalogError]}>{props.error}</Text> : null}
@@ -331,7 +329,7 @@ export function PosCatalogScreen(props: CatalogProps) {
     ListHeaderComponent={<View onLayout={isTablet ? (event) => setGridWidth(event.nativeEvent.layout.width) : undefined}>{filters}</View>}
     ListEmptyComponent={props.loading
       ? <View style={styles.productGrid}>{Array.from({ length: isTablet ? gridColumns * 2 : 6 }, (_, index) => <View key={`product-skeleton-${index}`} style={[styles.skeletonCard, cardWidth ? { width: cardWidth } : null]}><View style={styles.skeletonImage} /><View style={styles.skeletonLine} /><View style={styles.skeletonLineShort} /></View>)}</View>
-      : <Text style={styles.catalogEmpty}>Produk tidak ditemukan di gudang ini.</Text>}
+      : <Text style={styles.catalogEmpty}>{props.search ? 'Produk tidak ditemukan di display.' : 'Belum ada produk di display.'} Barang yang stok display-nya kosong harus ditambahkan ke display dulu lewat menu Display.</Text>}
     renderItem={({ item: product }) => {
       const selected = cartQuantities.get(product.id)?.quantity ?? 0;
       const selectedLine = cartQuantities.get(product.id)?.line;

@@ -170,7 +170,8 @@ export default function PosScreen() {
   // Optional proof photos (e.g. a transfer or QRIS screen) sent with the next payment.
   const [paymentPhotos, setPaymentPhotos] = useState<ImagePicker.ImagePickerAsset[]>([]);
   // Where added items are taken from: the shelf (default, customers pick from it) or the back room.
-  const [stockSource, setStockSource] = useState<PosStockSource>('DISPLAY');
+  // POS always sells from the display; goods with an empty display must be moved there first (menu Display).
+  const stockSource: PosStockSource = 'DISPLAY';
   const [refreshing, setRefreshing] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   // Stock changes elsewhere (other cashiers, display moves), so refresh the catalog when POS regains focus.
@@ -1289,7 +1290,6 @@ Barang di bill ini dikembalikan ke stok atau dicatat terbuang?`, [
       onBranchChange={(id) => { if (id !== branchId) switchLocation(() => setBranchId(id)); }}
       onWarehouseChange={(id) => { if (id !== warehouseId) switchLocation(() => setWarehouseId(id)); }}
       onDistributorChange={setSelectedDistributor}
-      onStockSourceChange={setStockSource}
       onSearchChange={setSearch}
       onAdd={add}
       onQuantity={quantity}
